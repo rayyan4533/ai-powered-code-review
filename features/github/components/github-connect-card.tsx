@@ -1,178 +1,108 @@
 "use client";
 
-import {
-    ArrowSquareOut,
-    GithubLogo,
-    Plugs,
-} from "@phosphor-icons/react";
+import { ArrowSquareOut, GithubLogo, Plugs, CheckCircle } from "@phosphor-icons/react";
 
 import type { GithubInstallationStatus } from "@/features/dashboard/lib/types";
-import {
-    statusBadge,
-    statusButtonClass,
-} from "@/features/dashboard/lib/status-style";
+import { statusBadge, statusButtonClass } from "@/features/dashboard/lib/status-style";
 import { getGitHubInstallUrl } from "@/features/github/utils/github-app";
-
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { disconnectGithubApp } from "../actions";
-// import { disconnectGithubApp } from "../actions";
-
 
 type GithubConnectCardProps = {
     userId: string;
     installation: GithubInstallationStatus;
 };
 
-//user's login id or my slug 
-function ConnectedDetails({ accountLogin }: { accountLogin: string | null }) {
-    return (
-        <p className="text-muted-foreground text-xs">
-            Installed for{" "}
-            <span className="font-medium text-green-700 dark:text-green-400">
-                @{accountLogin}
-            </span>
-            . The app can read repository metadata and post review comments on pull
-            requests.
-        </p>
-    );
-}
-//if I am connected,i will option to disconnect
-function ConnectedActions() {
-    return (
-        <form action={disconnectGithubApp}>
-            <Button
-                type="submit"
-                variant="outline"
-                className={statusButtonClass.danger}
-            >
-                <Plugs />
-                Disconnect GitHub App
-            </Button>
-        </form>
-    );
-}
+const PERMISSIONS = [
+    ["Repositories", "Read the repositories you select, public and private"],
+    ["Webhooks", "Receive pull request opened / synchronized events"],
+    ["Pull requests", "Post AI-generated review comments"],
+] as const;
 
-// user needs permissions
-function DisconnectedDetails() {
-    return (
-        <ul className="space-y-1 text-muted-foreground text-xs list-disc list-inside">
-            <li>Access public and private repositories you select</li>
-            <li>Receive webhooks for pull request events</li>
-            <li>Post AI-generated review comments on PRs</li>
-        </ul>
-    );
-}
-
-//when app is not connected
-function DisconnectedActions({ installUrl }: { installUrl: string }) {
-    return (
-        <Button
-            nativeButton={false}
-            render={<a href={installUrl} />}
-            className={statusButtonClass.success}
-        >
-            <GithubLogo />
-            Install GitHub App
-            <ArrowSquareOut className="opacity-80 size-3" />
-        </Button>
-    );
-}
-
-function ConnectionDetails({
-    connected,
-    accountLogin,
-}: {
-    connected: boolean;
-    accountLogin: string | null;
-}) {
-    if (connected) {
-        return <ConnectedDetails accountLogin={accountLogin} />;
-    }
-
-    return <DisconnectedDetails />;
-}
-function ConnectionActions({
-    connected,
-    installUrl,
-}: {
-    connected: boolean;
-    installUrl: string;
-}) {
-    if (connected) {
-        return <ConnectedActions />;
-    }
-
-    return <DisconnectedActions installUrl={installUrl} />;
-}
-
-
-export function GithubConnectCard({
-    userId,
-    installation,
-}: GithubConnectCardProps) {
-    const { connected, accountLogin } = installation;
+export function GithubConnectCard({ userId, installation }: GithubConnectCardProps) {
+    const { connected, accountLogin, installedAt } = installation;
     // Install URL encodes userId so the callback can associate the installation
     const installUrl = getGitHubInstallUrl(userId);
 
-    // Default to neutral styling; switch to green when connected
-    let cardBorderClass = "border-border";
-    let iconWrapperClass = "border-border bg-muted";
-    let statusTone: "success" | "neutral" = "neutral";
-    let statusLabel = "Not connected";
-
-    if (connected) {
-        cardBorderClass = "border-green-500/30";
-        iconWrapperClass =
-            "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400";
-        statusTone = "success";
-        statusLabel = "Connected";
-    }
-
     return (
-        <div className="flex flex-col flex-1 gap-6 p-6">
-            <Card className={cn("max-w-2xl transition-colors", cardBorderClass)}>
-                <CardHeader>
-                    <div className="flex justify-between items-start gap-4">
-                        <div className="flex items-center gap-3">
-                            <span
-                                className={cn(
-                                    "flex justify-center items-center border rounded-none size-10",
-                                    iconWrapperClass
-                                )}
-                            >
-                                <GithubLogo className="size-5" />
-                            </span>
-                            <div>
-                                <CardTitle>GitHub App</CardTitle>
-                                <CardDescription>
-                                    Install the RayCode reviewer app on your GitHub account or
-                                    organization to access public and private repositories.
-                                </CardDescription>
-                            </div>
+        <div className="gap-6 grid lg:grid-cols-[1fr_320px]">
+            <section className={cn("bg-card border rounded-sm", connected ? "border-success/40" : "border-border")}>
+                <header className="flex justify-between items-start gap-4 p-5 border-border border-b">
+                    <div className="flex items-center gap-4">
+                        <span
+                            className={cn(
+                                "flex justify-center items-center border rounded-sm size-12",
+                                connected ? "border-success/40 bg-success/10 text-success" : "border-border bg-muted"
+                            )}
+                        >
+                            <GithubLogo className="size-6" weight="fill" />
+                        </span>
+                        <div>
+                            <h3 className="font-semibold text-lg tracking-tight">RayCode Reviewer</h3>
+                            <p className="font-mono text-muted-foreground text-xs">
+                                {connected ? `Installed on @${accountLogin}` : "Not installed"}
+                            </p>
                         </div>
-                        <span className={statusBadge(statusTone)}>{statusLabel}</span>
                     </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <ConnectionDetails connected={connected} accountLogin={accountLogin} />
-                </CardContent>
-                <CardFooter className="flex flex-wrap gap-2">
-                    <ConnectionActions connected={connected} installUrl={installUrl} />
-                </CardFooter>
-            </Card>
+                    <span className={statusBadge(connected ? "success" : "neutral")}>
+                        {connected ? "Connected" : "Not connected"}
+                    </span>
+                </header>
+
+                <ul className="divide-y divide-border">
+                    {PERMISSIONS.map(([title, body]) => (
+                        <li key={title} className="flex items-start gap-3 px-5 py-3.5">
+                            <CheckCircle
+                                weight={connected ? "fill" : "regular"}
+                                className={cn("mt-0.5 size-4 shrink-0", connected ? "text-success" : "text-muted-foreground")}
+                            />
+                            <div>
+                                <p className="label-mono">{title}</p>
+                                <p className="text-muted-foreground text-sm">{body}</p>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+
+                <footer className="flex flex-wrap items-center gap-3 p-5 border-border border-t">
+                    {connected ? (
+                        <form action={disconnectGithubApp}>
+                            <Button type="submit" variant="outline" className={statusButtonClass.danger}>
+                                <Plugs />
+                                Disconnect
+                            </Button>
+                        </form>
+                    ) : (
+                        <Button nativeButton={false} render={<a href={installUrl} />}>
+                            <GithubLogo />
+                            Install GitHub App
+                            <ArrowSquareOut className="opacity-80" />
+                        </Button>
+                    )}
+                    {connected && installedAt ? (
+                        <span className="font-mono text-muted-foreground text-xs">
+                            since {new Date(installedAt).toLocaleDateString()}
+                        </span>
+                    ) : null}
+                </footer>
+            </section>
+
+            <aside className="flex flex-col gap-4 bg-card p-5 border border-border rounded-sm">
+                <p className="eyebrow">How it works</p>
+                <ol className="space-y-4">
+                    {[
+                        "Install the app on your account or organization.",
+                        "Index a repository so reviews see the whole codebase.",
+                        "Open a PR — a review is posted within a minute or two.",
+                    ].map((step, i) => (
+                        <li key={step} className="flex gap-3">
+                            <span className="font-mono text-primary text-xs">0{i + 1}</span>
+                            <span className="text-muted-foreground text-sm">{step}</span>
+                        </li>
+                    ))}
+                </ol>
+            </aside>
         </div>
     );
 }
-
-
-
-

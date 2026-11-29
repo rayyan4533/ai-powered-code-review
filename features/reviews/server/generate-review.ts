@@ -72,7 +72,7 @@ export async function generateReview(input: ReviewInput) {
     const repoContextSection = buildRepoContextSection(input.repoContextSnippets);
 
     const { text } = await generateText({
-        model: openrouter(REVIEW_MODEL),
+        model: openrouter(REVIEW_MODEL) as any,
         system: SYSTEM_PROMPT,
         prompt: `Repository: ${input.repoFullName}
   Pull request title: ${input.title}

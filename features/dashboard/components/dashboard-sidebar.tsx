@@ -1,6 +1,4 @@
-import Image from "next/image";
 import Link from "next/link";
-
 
 import { DASHBOARD_ROUTES } from "@/features/dashboard/lib/routes";
 import { DashboardNav } from "@/features/dashboard/components/dashboard-nav";
@@ -17,35 +15,31 @@ import {
     SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { UserMenuUser } from "@/features/auth/components/user-menu";
+import { LogoMark } from "@/components/brand/logo";
 
 type DashboardSidebarProps = {
     user: UserMenuUser;
     plan?: string;
 };
 
-export function DashboardSidebar({ user, plan = "Pro" }: DashboardSidebarProps) {
+export function DashboardSidebar({ user, plan = "Free" }: DashboardSidebarProps) {
     return (
         <Sidebar collapsible="icon">
-            <SidebarHeader>
+            <SidebarHeader className="border-sidebar-border border-b h-14 justify-center">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
-                            tooltip="RayCodeAIReview"
+                            tooltip="RayCode"
+                            className="hover:bg-transparent"
                             render={
                                 <Link href={DASHBOARD_ROUTES.overview}>
-                                    <span className="flex justify-center items-center bg-sidebar rounded-none size-8 overflow-hidden shrink-0">
-                                        <Image
-                                            src="/logo2.svg"
-                                            alt=""
-                                            width={62}
-                                            height={62}
-                                            className="object-contain"
-                                        />
+                                    <span className="flex justify-center items-center size-8 shrink-0">
+                                        <LogoMark />
                                     </span>
-                                    <span className="group-data-[collapsible=icon]:hidden flex-1 grid text-left leading-tight">
-                                        <span className="font-medium truncate">RayCodeAIReview</span>
-
+                                    <span className="group-data-[collapsible=icon]:hidden flex items-center gap-2 leading-none">
+                                        <span className="font-semibold text-base tracking-tight">RAYCODE</span>
+                                        <span className="label-mono text-[9px] text-muted-foreground">Review</span>
                                     </span>
                                 </Link>
                             }
@@ -53,7 +47,7 @@ export function DashboardSidebar({ user, plan = "Pro" }: DashboardSidebarProps) 
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
-            <SidebarContent>
+            <SidebarContent className="pt-2">
                 <DashboardNav />
             </SidebarContent>
             <SidebarFooter>

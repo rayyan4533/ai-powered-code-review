@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import {
     Table,
@@ -16,7 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { githubReposInfiniteQuery } from "@/features/github/lib/repos-query";
 import { DashboardRepo } from "../lib/types";
 import { statusBadge } from "../lib/status-style";
-import { LockIcon, LockKeyOpenIcon, StarIcon } from "@phosphor-icons/react";
+import { ChatCenteredDots, GitPullRequest, LockIcon, LockKeyOpenIcon, StarIcon } from "@phosphor-icons/react";
 import SyncRepoButton from "@/features/repo-sync/components/sync-repo-button";
 
 type Filter = "all" | "public" | "private";
@@ -134,7 +135,7 @@ export function RepoList() {
     }
 
     return (
-        <div className="flex flex-col flex-1 gap-4 p-6">
+        <div className="flex flex-col flex-1 gap-4">
             <div className="flex sm:flex-row flex-col sm:justify-between sm:items-center gap-4">
                 <Tabs
                     value={filter}
@@ -154,9 +155,9 @@ export function RepoList() {
                 />
             </div>
 
-            <div className="border border-border rounded-none">
+            <div className="bg-card border border-border rounded-sm">
                 <Table>
-                    <TableHeader>
+                    <TableHeader className="[&_th]:text-muted-foreground [&_th]:label-mono">
                         <TableRow>
                             <TableHead>Repository</TableHead>
                             <TableHead>Visibility</TableHead>
@@ -164,7 +165,7 @@ export function RepoList() {
                             <TableHead>Language</TableHead>
                             <TableHead className="text-right">Stars</TableHead>
                             <TableHead className="text-right">Updated</TableHead>
-                            <TableHead className="text-right">Codebase</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>{rows}</TableBody>
@@ -181,14 +182,14 @@ export function RepoList() {
 
 
 function RepoRow({ repo }: { repo: DashboardRepo }) {
-    const tone = repo.visibility === "public" ? "info" : "warning";
+    const tone = repo.visibility === "public" ? "neutral" : "primary";
 
     return (
         <TableRow>
             <TableCell>
                 <div className="flex flex-col">
                     <span className="font-medium">{repo.name}</span>
-                    <span className="text-muted-foreground text-xs">{repo.fullName}</span>
+                    <span className="font-mono text-[11px] text-muted-foreground">{repo.fullName}</span>
                 </div>
             </TableCell>
             <TableCell>
@@ -201,11 +202,11 @@ function RepoRow({ repo }: { repo: DashboardRepo }) {
                     {repo.visibility}
                 </span>
             </TableCell>
-            <TableCell className="text-muted-foreground">{repo.defaultBranch}</TableCell>
+            <TableCell className="font-mono text-muted-foreground text-xs">{repo.defaultBranch}</TableCell>
             <TableCell>{repo.language ?? "—"}</TableCell>
             <TableCell className="text-right">
                 <span className="inline-flex justify-end items-center gap-1 text-muted-foreground">
-                    <StarIcon className="size-3 text-amber-500" />
+                    <StarIcon className="size-3 text-warning" />
                     {repo.stars}
                 </span>
             </TableCell>
@@ -213,11 +214,27 @@ function RepoRow({ repo }: { repo: DashboardRepo }) {
                 {formatDistanceToNow(new Date(repo.updatedAt), { addSuffix: true })}
             </TableCell>
             <TableCell className="text-right">
-                <SyncRepoButton
-                    repoFullName={repo.fullName}
-                    branch={repo.defaultBranch}
-                    syncStatus={repo.syncStatus ?? null}
-                />
+                <div className="flex items-center justify-end gap-2">
+                    <Link
+                        href={`/dashboard/pull-request?repo=${encodeURIComponent(repo.fullName)}`}
+                        className="inline-flex items-center gap-1 px-2 h-7 text-muted-foreground hover:text-primary transition-colors label-mono"
+                    >
+                        <GitPullRequest className="size-3.5" />
+                        <span>PRs</span>
+                    </Link>
+                    <Link
+                        href={`/dashboard/chat?repo=${encodeURIComponent(repo.fullName)}`}
+                        className="inline-flex items-center gap-1 bg-primary/10 hover:bg-primary/20 px-2.5 border border-primary/40 rounded-sm h-7 text-primary transition-colors label-mono"
+                    >
+                        <ChatCenteredDots className="size-3.5" />
+                        <span>Chat</span>
+                    </Link>
+                    <SyncRepoButton
+                        repoFullName={repo.fullName}
+                        branch={repo.defaultBranch}
+                        syncStatus={repo.syncStatus ?? null}
+                    />
+                </div>
             </TableCell>
         </TableRow>
     );

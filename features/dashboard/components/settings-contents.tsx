@@ -1,39 +1,30 @@
 /**
- * Settings page body with Profile and Subscription tabs.
+ * Settings page body with Profile, Plan & billing, and Appearance tabs.
  *
- * Profile fields are read-only (sourced from GitHub). Subscription tab shows
- * plan details, usage, and upgrade/cancel actions via billing components.
+ * Profile fields are read-only (sourced from GitHub). The plan tab shows usage
+ * and a Free vs Pro comparison with upgrade/cancel actions.
  */
 
 "use client";
 
 import { format } from "date-fns";
-
+import { useTheme } from "next-themes";
+import { Check, Desktop, Moon, Sun } from "@phosphor-icons/react";
 
 import { UpgradeButton } from "@/features/billing/components/upgrade-button";
-
-import type { UserSubscription } from "@/features/dashboard/lib/types";
+import { CancelSubscriptionButton } from "@/features/billing/components/cancel-subscription-button";
+import type { SubscriptionPlan, UserSubscription } from "@/features/dashboard/lib/types";
 import { PLAN_DETAILS } from "@/features/settings/lib/plan-details";
-
-import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SettingsProfile } from "@/features/settings/types";
 import { UsageSummary } from "@/features/billing/server/usage";
-import { statusBadge } from "../lib/status-style";
-import { CancelSubscriptionButton } from "@/features/billing/components/cancel-subscription-button";
 import { getDisplayName, getInitials } from "@/features/auth/components/user-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import { statusBadge } from "../lib/status-style";
+import { Panel } from "./panels";
 
 type SettingsContentProps = {
     profile: SettingsProfile;
@@ -41,230 +32,162 @@ type SettingsContentProps = {
     usage: UsageSummary;
 };
 
-/**
- * Formats a renewal ISO date for display, or returns null when absent.
- *
- * @param renewsAt - Subscription renewal timestamp or null.
- * @returns Formatted date like "June 12, 2026", or null.
- */
-function formatRenewalDate(renewsAt: string | null): string | null {
-    if (!renewsAt) {
-        return null;
-    }
+const PLAN_PRICES: Record<SubscriptionPlan, string> = {
+    free: "₹0",
+    pro: "Pro",
+};
 
-    return format(new Date(renewsAt), "MMMM d, yyyy");
-}
-
-/**
- * Maps subscription status enum to a lowercase label for the UI.
- *
- * @param status - `active`, `trialing`, or `canceled`.
- * @returns Display string for the status line.
- */
-function getSubscriptionStatusLabel(status: UserSubscription["status"]): string {
-    if (status === "active") {
-        return "active";
-    }
-
-    if (status === "trialing") {
-        return "trialing";
-    }
-
-    return "canceled";
-}
-
-/**
- * Profile tab — avatar, read-only name/email, member since date.
- *
- * @param profile - User profile from GitHub OAuth.
- * @returns Profile card content.
- */
 function ProfileTab({ profile }: { profile: SettingsProfile }) {
     const displayName = getDisplayName(profile);
-    const initials = getInitials(profile);
     const memberSince = format(new Date(profile.memberSince), "MMMM d, yyyy");
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Profile</CardTitle>
-                <CardDescription>
-                    Account information from your GitHub sign-in.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="flex items-center gap-4">
-                    <Avatar size="lg">
-                        {profile.image ? (
-                            <AvatarImage src={profile.image} alt={displayName} />
-                        ) : null}
-                        <AvatarFallback>{initials}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <p className="font-medium">{displayName}</p>
-                        <p className="text-muted-foreground text-xs">{profile.email}</p>
-                        <p className="text-muted-foreground text-xs">Member since {memberSince}</p>
-                    </div>
+        <Panel title="Profile" bodyClassName="flex flex-col gap-6 p-5">
+            <div className="flex items-center gap-4">
+                <Avatar size="lg">
+                    {profile.image ? <AvatarImage src={profile.image} alt={displayName} /> : null}
+                    <AvatarFallback>{getInitials(profile)}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <p className="font-semibold text-lg tracking-tight">{displayName}</p>
+                    <p className="font-mono text-muted-foreground text-xs">Member since {memberSince}</p>
                 </div>
-                <Separator />
-                <div className="gap-4 grid">
-                    <div className="gap-2 grid">
-                        <Label htmlFor="name">Display name</Label>
-                        <Input id="name" defaultValue={profile.name} readOnly />
-                    </div>
-                    <div className="gap-2 grid">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            defaultValue={profile.email}
-                            readOnly
-                        />
-                    </div>
+            </div>
+            <div className="gap-4 grid sm:grid-cols-2">
+                <div className="gap-2 grid">
+                    <Label htmlFor="name" className="text-muted-foreground label-mono">Display name</Label>
+                    <Input id="name" defaultValue={profile.name} readOnly />
                 </div>
-            </CardContent>
-            <CardFooter>
-                <p className="text-muted-foreground text-xs">
-                    Profile details are managed by GitHub. Update them in your GitHub
-                    account settings.
-                </p>
-            </CardFooter>
-        </Card>
+                <div className="gap-2 grid">
+                    <Label htmlFor="email" className="text-muted-foreground label-mono">Email</Label>
+                    <Input id="email" type="email" defaultValue={profile.email} readOnly />
+                </div>
+            </div>
+            <p className="text-muted-foreground text-xs">
+                Profile details come from GitHub. Update them in your GitHub account settings.
+            </p>
+        </Panel>
     );
 }
 
-/**
- * Builds the monthly usage summary line for the subscription tab.
- *
- * @param usage - Review count used and optional monthly limit.
- * @returns Sentence describing current usage.
- */
-function getUsageText(usage: UsageSummary): string {
-    if (usage.limit === null) {
-        return `${usage.used} reviews used this month (unlimited)`;
-    }
-
-    return `${usage.used} / ${usage.limit} reviews used this month`;
-}
-
-/**
- * Subscription tab — plan card, usage, feature list, billing actions.
- *
- * @param subscription - Current plan and billing status.
- * @param usage - Monthly AI review usage counts.
- * @returns Subscription management card.
- */
-function SubscriptionTab({
-    subscription,
-    usage,
-}: {
-    subscription: UserSubscription;
-    usage: UsageSummary;
-}) {
-    const planDetails = PLAN_DETAILS[subscription.plan];
-    const renewalDate = formatRenewalDate(subscription.renewsAt);
-    const statusLabel = getSubscriptionStatusLabel(subscription.status);
-
-    const isActive = subscription.status === "active" || subscription.status === "trialing";
-
-    // Visual styling reflects active vs inactive subscription
-    let cardBorderClass = "border-border";
-    let planTextClass = "text-foreground";
-    let statusTextClass = "text-muted-foreground";
-    let badgeTone: "success" | "neutral" | "warning" = "neutral";
-
-    if (isActive) {
-        cardBorderClass = "border-green-500/25";
-        planTextClass = "text-green-800 dark:text-green-300";
-        statusTextClass = "text-green-700 dark:text-green-400";
-        badgeTone = "success";
-    }
-
-    if (subscription.status === "canceled") {
-        badgeTone = "warning";
-    }
+function PlanTab({ subscription, usage }: { subscription: UserSubscription; usage: UsageSummary }) {
+    const current = subscription.plan;
+    const renewal = subscription.renewsAt ? format(new Date(subscription.renewsAt), "MMMM d, yyyy") : null;
+    const pct = usage.limit === null ? 100 : Math.min(100, Math.round((usage.used / usage.limit) * 100));
 
     return (
-        <Card className={cardBorderClass}>
-            <CardHeader>
-                <CardTitle>Subscription</CardTitle>
-                <CardDescription>
-                    Manage your plan and billing for AI code reviews.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div
-                    className={cn(
-                        "flex flex-wrap justify-between items-center gap-4 p-4 border rounded-none",
-                        isActive
-                            ? "border-green-500/30 bg-green-500/5"
-                            : "border-border bg-muted/30"
-                    )}
-                >
-                    <div>
-                        <p className={cn("font-medium", planTextClass)}>
-                            {planDetails.label} plan
-                        </p>
-                        <p className="text-muted-foreground text-xs">
-                            Status:{" "}
-                            <span className={statusTextClass}>{statusLabel}</span>
-                        </p>
-                        {renewalDate ? (
-                            <p className="text-muted-foreground text-xs">
-                                Renews {renewalDate}
-                            </p>
-                        ) : null}
-                    </div>
-                    <span className={statusBadge(badgeTone)}>{planDetails.label}</span>
+        <div className="flex flex-col gap-6">
+            <Panel
+                title="This month"
+                action={
+                    <span className={statusBadge(subscription.status === "canceled" ? "warning" : "success")}>
+                        {subscription.status}
+                    </span>
+                }
+                bodyClassName="flex flex-col gap-3 p-5"
+            >
+                <div className="flex items-baseline gap-2">
+                    <span className="font-semibold text-4xl tabular-nums tracking-tight">{usage.used}</span>
+                    <span className="font-mono text-muted-foreground text-sm">/ {usage.limit ?? "∞"} AI reviews</span>
                 </div>
-                <p className="text-muted-foreground text-xs">{getUsageText(usage)}</p>
-                <ul className="space-y-2 text-muted-foreground text-xs">
-                    {planDetails.features.map((feature) => (
-                        <li key={feature}>{feature}</li>
-                    ))}
-                </ul>
-            </CardContent>
-            <CardFooter className="flex flex-wrap gap-2">
-                {subscription.plan === "free" ? <UpgradeButton /> : null}
-                {subscription.plan === "pro" ? (
-                    <CancelSubscriptionButton
-                        disabled={subscription.status === "canceled"}
-                    />
+                <div className="bg-muted rounded-full h-1.5 overflow-hidden">
+                    <div className="bg-primary rounded-full h-full" style={{ width: `${pct}%` }} />
+                </div>
+                {renewal ? (
+                    <p className="font-mono text-muted-foreground text-xs">
+                        {subscription.status === "canceled" ? "Access ends" : "Renews"} {renewal}
+                    </p>
                 ) : null}
-            </CardFooter>
-        </Card>
+            </Panel>
+
+            <div className="gap-px grid sm:grid-cols-2 bg-border border border-border rounded-sm overflow-hidden">
+                {(["free", "pro"] as const).map((plan) => {
+                    const details = PLAN_DETAILS[plan];
+                    const isCurrent = plan === current;
+                    return (
+                        <div key={plan} className={cn("flex flex-col gap-5 bg-card p-6", plan === "pro" && "bg-grain")}>
+                            <div className="flex justify-between items-center">
+                                <span className={plan === "pro" ? "eyebrow" : "text-muted-foreground label-mono"}>
+                                    {details.label}
+                                </span>
+                                {isCurrent ? <span className={statusBadge("primary")}>Current</span> : null}
+                            </div>
+                            <p className="font-semibold text-3xl uppercase tracking-tight">
+                                {plan === "pro" ? <span className="text-outline">Unlimited</span> : PLAN_PRICES.free}
+                            </p>
+                            <ul className="flex flex-col gap-2">
+                                {details.features.map((feature) => (
+                                    <li key={feature} className="flex items-start gap-2 text-muted-foreground text-sm">
+                                        <Check className="mt-0.5 size-4 text-primary shrink-0" />
+                                        {feature}
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="mt-auto">
+                                {plan === "pro" && current === "free" ? <UpgradeButton className="w-full" /> : null}
+                                {plan === "pro" && current === "pro" ? (
+                                    <CancelSubscriptionButton disabled={subscription.status === "canceled"} />
+                                ) : null}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
     );
 }
 
-/**
- * Settings page with tabbed Profile and Subscription sections.
- *
- * @param profile - User profile data from the server.
- * @param subscription - Billing subscription state.
- * @param usage - Monthly review usage summary.
- * @returns Tabbed settings UI below `DashboardHeader`.
- */
-export function SettingsContent({
-    profile,
-    subscription,
-    usage,
-}: SettingsContentProps) {
+const THEMES = [
+    { value: "dark", label: "Dark", icon: Moon },
+    { value: "light", label: "Light", icon: Sun },
+    { value: "system", label: "System", icon: Desktop },
+] as const;
+
+function AppearanceTab() {
+    const { theme, setTheme } = useTheme();
+
     return (
-        <div className="flex flex-col flex-1 p-6">
-            <Tabs defaultValue="profile" className="w-full max-w-2xl">
-                <TabsList>
-                    <TabsTrigger value="profile">Profile</TabsTrigger>
-                    <TabsTrigger value="subscription">Subscription</TabsTrigger>
-                </TabsList>
+        <Panel title="Theme" bodyClassName="grid sm:grid-cols-3 gap-3 p-5">
+            {THEMES.map(({ value, label, icon: Icon }) => {
+                const active = theme === value;
+                return (
+                    <button
+                        key={value}
+                        type="button"
+                        onClick={() => setTheme(value)}
+                        aria-pressed={active}
+                        className={cn(
+                            "flex flex-col items-start gap-3 p-4 border rounded-sm text-left transition-colors",
+                            active ? "border-primary bg-primary/5" : "border-border hover:border-foreground/40"
+                        )}
+                    >
+                        <Icon className={cn("size-5", active ? "text-primary" : "text-muted-foreground")} />
+                        <span className="label-mono">{label}</span>
+                    </button>
+                );
+            })}
+        </Panel>
+    );
+}
 
-                <TabsContent value="profile" className="space-y-6 mt-6">
-                    <ProfileTab profile={profile} />
-                </TabsContent>
+export function SettingsContent({ profile, subscription, usage }: SettingsContentProps) {
+    return (
+        <Tabs defaultValue="profile" className="w-full max-w-3xl">
+            <TabsList>
+                <TabsTrigger value="profile">Profile</TabsTrigger>
+                <TabsTrigger value="plan">Plan &amp; billing</TabsTrigger>
+                <TabsTrigger value="appearance">Appearance</TabsTrigger>
+            </TabsList>
 
-                <TabsContent value="subscription" className="space-y-6 mt-6">
-                    <SubscriptionTab subscription={subscription} usage={usage} />
-                </TabsContent>
-            </Tabs>
-        </div>
+            <TabsContent value="profile" className="mt-6">
+                <ProfileTab profile={profile} />
+            </TabsContent>
+            <TabsContent value="plan" className="mt-6">
+                <PlanTab subscription={subscription} usage={usage} />
+            </TabsContent>
+            <TabsContent value="appearance" className="mt-6">
+                <AppearanceTab />
+            </TabsContent>
+        </Tabs>
     );
 }

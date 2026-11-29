@@ -6,7 +6,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { statusButtonClass } from "@/features/dashboard/lib/status-style";
 import { confirmProSubscription, startProSubscription } from "@/lib/billing";
 
 type RazorpayCheckout = new (options: Record<string, unknown>) => {
@@ -42,7 +41,7 @@ function loadRazorpayScript(): Promise<boolean> {
     });
 }
 
-export function UpgradeButton() {
+export function UpgradeButton({ className }: { className?: string }) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
 
@@ -110,7 +109,7 @@ export function UpgradeButton() {
             <Button
                 onClick={handleUpgrade}
                 disabled={loading}
-                className={cn(statusButtonClass.success)}
+                className={cn(className)}
             >
                 {loading ? "Opening checkout…" : "Upgrade to Pro"}
             </Button>

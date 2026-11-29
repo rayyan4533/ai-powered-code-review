@@ -1,39 +1,17 @@
-
-
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { DashboardHeader } from "@/features/dashboard/components/dashboard-header";
-
-import { DASHBOARD_ROUTES } from "@/features/dashboard/lib/routes";
+import { DashboardHeader, DashboardPage, PageIntro } from "@/features/dashboard/components/dashboard-header";
+import { ConnectGithubState } from "@/features/dashboard/components/panels";
 import { getInstallationStatus } from "@/features/github/server/installation";
-
-import { Button } from "@/components/ui/button";
 import { requiresAuth } from "@/features/auth/actions";
 import { RepoList } from "@/features/dashboard/components/repo-list";
 
 export const metadata: Metadata = {
-    title: "Repositories · Dashboard",
+    title: "Repositories",
 };
-
-
-function ReposNotConnected() {
-    return (
-        <div className="flex flex-col flex-1 justify-center items-center gap-4 p-6">
-            <p className="text-muted-foreground text-sm">
-                Install the GitHub App first to see your repositories.
-            </p>
-            <Button nativeButton={false} render={<Link href={DASHBOARD_ROUTES.github} />}>
-                Go to GitHub App
-            </Button>
-        </div>
-    );
-}
 
 /**
  * Repositories list page with GitHub connection guard.
- *
- * @returns Header plus either connect prompt or interactive repo table.
  */
 export default async function DashboardReposPage() {
     const session = await requiresAuth();
@@ -50,7 +28,7 @@ export default async function DashboardReposPage() {
         return (
             <>
                 {header}
-                <ReposNotConnected />
+                <ConnectGithubState description="Install the GitHub App first to see and index your repositories." />
             </>
         );
     }
@@ -58,7 +36,15 @@ export default async function DashboardReposPage() {
     return (
         <>
             {header}
-            <RepoList />
+            <DashboardPage>
+                <PageIntro
+                    eyebrow={`@${installation.accountLogin ?? "github"}`}
+                    title="Your"
+                    outline="repositories."
+                    description="Index a repository to ground reviews and chat answers in its full source, not just the diff."
+                />
+                <RepoList />
+            </DashboardPage>
         </>
     );
 }

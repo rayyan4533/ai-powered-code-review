@@ -26,7 +26,7 @@ function SubmitButton() {
     return (
         <Button
             type="submit"
-            className={"w-full"}
+            className="w-full h-12"
             size={"lg"}
             disabled={pending}
         >
